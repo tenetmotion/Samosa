@@ -41,7 +41,8 @@ jobs:
           bash -n installer/macos/manage-models.sh
           bash -n installer/macos/pkg-scripts/postinstall
           bash -n scripts/build-macos-installer.sh
-          python -m unittest discover -s tests -v
+          # Windows installer and model-worker tests are covered by the Windows CI job.
+          python -m unittest discover -s tests -v -k test_contracts -k test_installer -k test_service -k test_matanyone_e
       - name: Validate pinned macOS runtime resolution
         run: |
           work="$(mktemp -d)"

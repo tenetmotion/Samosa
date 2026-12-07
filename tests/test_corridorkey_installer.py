@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -28,7 +29,7 @@ class CorridorKeyInstallerTests(unittest.TestCase):
         self.assertIn("AcceptCorridorKeyLicense", code)
         self.assertIn("commercial use requires written permission", code.lower())
 
-    @unittest.skipUnless(shutil.which("powershell"), "Windows PowerShell is required")
+    @unittest.skipUnless(os.name == "nt" and shutil.which("powershell"), "Windows PowerShell is required")
     def test_dry_run_requires_license_and_reports_nonembedded_assets(self):
         with tempfile.TemporaryDirectory(prefix="samosa-ck-plan-") as folder:
             base = [
