@@ -7,15 +7,22 @@ on:
         description: Installer version
         required: true
         default: 1.5.0
+      source_ref:
+        description: Source tag or commit to package (defaults to the dispatch ref)
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
+      - name: Record packaged source revision
+        run: git rev-parse HEAD
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
