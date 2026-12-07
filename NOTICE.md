@@ -46,7 +46,11 @@ Samosa does not embed, modify, or redistribute CorridorKey source or weights. Us
 
 CorridorKey 2.0 is unsupported on macOS, CPU, and Intel XPU in this release.
 
-The name Samosa identifies this integration project and must not imply endorsement by the Sammie-Roto-2, SAM 3.1, or CorridorKey maintainers.
+## Optional MatAnyone-E integration
+
+The licensed model and its source are downloaded directly from the [MatAnyone-E v1.0.0 release](https://github.com/Shuyun-Wang/MatAnyone-E/releases/tag/v1.0.0) and its pinned [source revision](https://github.com/Shuyun-Wang/MatAnyone-E/tree/6d595f0db97020634c8eb4e7e6c7e536b18d2732), maintained by Shuyun Wang and the MatAnyone-E authors. Samosa does not bundle either. The [S-Lab License 1.0](https://github.com/Shuyun-Wang/MatAnyone-E/blob/v1.0.0/LICENSE) permits noncommercial use; contact the authors for commercial permission. This optional integration requires Windows and NVIDIA CUDA.
+
+The name Samosa identifies this integration project and must not imply endorsement by its upstream maintainers.
 
 ## Adobe
 

@@ -15,7 +15,10 @@ class PluginContractTests(unittest.TestCase):
         self.assertEqual(root.find(".//Type").text, "Panel")
         self.assertEqual(root.attrib["ExtensionBundleId"], "com.tenet.samosa.roto")
         self.assertEqual(root.attrib["ExtensionBundleName"], "Samosa")
-        self.assertEqual(root.attrib["ExtensionBundleVersion"], "1.4.0")
+        version = root.attrib["ExtensionBundleVersion"]
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        self.assertTrue(all(item.attrib["Version"] == version for item in root.findall("./ExtensionList/Extension")))
+        self.assertIn('VERSION = "' + version + '"', (ROOT / "backend/service.py").read_text(encoding="utf-8"))
         params = [node.text for node in root.findall(".//Parameter")]
         self.assertIn("--enable-nodejs", params)
 
@@ -122,6 +125,8 @@ class PluginContractTests(unittest.TestCase):
         for route in ("/api/load", "/api/points", "/api/tracking/clear", "/api/propagate", "/api/dedupe", "/api/matting", "/api/removal", "/api/export", "/api/job/cancel", "/api/models", "/api/sam3/status", "/api/sam3/prompt", "/api/sam3/setup", "/api/corridorkey/status", "/api/corridorkey/setup"):
             self.assertIn(route, code)
         self.assertIn('payload.get("output_dir"', code)
+        for action in ("status", "setup"):
+            self.assertIn("/api/matanyone-e/" + action, code)
         for tag in ("segmentation_alpha", "segmentation_matte", "segmentation_bgcolor", "matting_alpha", "matting_matte", "matting_bgcolor", "corridorkey_cutout", "object_removal"):
             self.assertIn('"%s"' % tag, code)
 

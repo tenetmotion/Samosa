@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -30,7 +31,7 @@ from urllib.parse import parse_qs, urlparse
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 43831
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
 _progress_context = threading.local()
 OUTPUT_TAGS = {
@@ -49,12 +50,14 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 from sam3_bridge import Sam3Bridge, Sam3BridgeError
 from corridorkey_bridge import CorridorKeyError, CorridorKeyRunner
+import matanyone_e_bridge as matanyone_e
 
 
 def _backend_sha256():
     digest = hashlib.sha256()
     for name in (
         "service.py", "sam3_bridge.py", "sam3_worker.py", "corridorkey_bridge.py",
+        "matanyone_e_bridge.py", "matanyone_e_worker.py",
     ):
         path = BACKEND_DIR / name
         if path.is_file():
@@ -358,6 +361,7 @@ class Engine:
         self.sam3_object_ids = set()
         self.sam3_install_job_id = None
         self.corridorkey_install_job_id = None
+        self.matanyone_e_install_job_id = None
         self.corridorkey_cutout_frames = []
         self.corridorkey_output_object_id = None
         self.corridorkey_settings = self._default_corridorkey_settings()
@@ -699,6 +703,7 @@ class Engine:
                 {"id": "MatAnyone2", "label": "MatAnyone2", "available": True},
                 {"id": "MatAnyone", "label": "MatAnyone", "available": True},
                 {"id": "VideoMaMa", "label": "VideoMaMa", "available": True},
+                self.matanyone_e_status(),
                 corridorkey,
             ],
         }
@@ -838,6 +843,9 @@ class Engine:
             raise ApiError("Media file not found: %s" % source)
         requested_range = source_start is not None or source_end is not None
         with self.lock:
+            if any(job.kind == "MatAnyone-E matting" and job.status in ("queued", "running")
+                   for job in self.jobs.values()):
+                raise ApiError("Wait for MatAnyone-E to finish or cancel it before loading another clip", 409)
             self._close_sam3_session()
             self._reset_dirs()
             self.points = []
@@ -1471,6 +1479,50 @@ class Engine:
         self.sam3_install_job_id = job["id"]
         return job
 
+    def _matanyone_e_runtime(self):
+        root = Path(getattr(self, "install_root", BACKEND_DIR.parent))
+        return matanyone_e.MatAnyoneERuntime(root / "runtime" / matanyone_e.MODEL)
+
+    def matanyone_e_status(self):
+        backend = getattr(self, "backend", "") or str(self._install_state().get("backend", "")).lower()
+        supported = os.name == "nt" and backend in ("cu126", "cu130")
+        available = supported and self._matanyone_e_runtime().ready()
+        reason = ""
+        if not supported:
+            reason = "MatAnyone-E requires Windows with Samosa's NVIDIA CUDA backend."
+        elif not available:
+            reason = "Install the isolated MatAnyone-E runtime for noncommercial use."
+        job = getattr(self, "jobs", {}).get(getattr(self, "matanyone_e_install_job_id", None))
+        return {
+            "id": matanyone_e.MODEL, "label": matanyone_e.MODEL,
+            "supported": supported, "available": available, "reason": reason,
+            "status": "ready" if available else ("not-installed" if supported else "unsupported"),
+            "license_url": matanyone_e.LICENSE_URL, "job": job.payload() if job else None,
+        }
+
+    def setup_matanyone_e(self, payload):
+        if payload.get("accept_license") is not True:
+            raise ApiError("Accept the S-Lab noncommercial license before installing MatAnyone-E")
+        status = self.matanyone_e_status()
+        if not status["supported"]:
+            raise ApiError(status["reason"], 409)
+        if status["job"] and status["job"]["status"] in ("queued", "running"):
+            return status["job"]
+
+        def run(job):
+            core_runtime = os.environ.get("SAMOSA_CORE_RUNTIME") or self.repo
+            runtime = self._matanyone_e_runtime()
+            runtime.install(core_runtime, job)
+            if job.cancelled:
+                return {"cancelled": True}
+            if not runtime.ready():
+                raise RuntimeError("MatAnyone-E installation is incomplete")
+            return {"available": True, "revision": matanyone_e.REVISION}
+
+        job = self._new_job("MatAnyone-E setup", run)
+        self.matanyone_e_install_job_id = job["id"]
+        return job
+
     def setup_corridorkey(self, payload):
         if not bool(payload.get("accept_license")):
             raise ApiError("Accept the Corridor Key Licence before installing CorridorKey 2.0")
@@ -1930,6 +1982,67 @@ class Engine:
             "cutout_available": True,
         }
 
+    def _run_matanyone_e(self, job):
+        combined = bool(self.settings_mgr.get_session_setting("matany_combined", False))
+        object_id = int(self.settings_mgr.get_session_setting("selected_object_id", 0))
+        output_id = 0 if combined else object_id
+        mask = self.core.load_masks_for_frame(
+            0, self.points, return_combined=True, object_id_filter=None if combined else object_id,
+        )
+        if mask is None or not mask.any():
+            raise ApiError("MatAnyone-E needs a nonempty mask on frame 1 of the loaded trim. Add an Include point there or track the object back to frame 1.")
+        mask = self.np.where(mask > 127, 255, 0).astype(self.np.uint8)
+        if not mask.any():
+            raise ApiError("MatAnyone-E needs a nonempty foreground mask on frame 1 of the loaded trim")
+
+        video = self.core.VideoInfo
+        count, shape = int(video.total_frames), (int(video.height), int(video.width))
+        destination = Path(self.core.matting_dir)
+        if mask.shape != shape:
+            raise ApiError("The first-frame mask does not match the loaded footage dimensions")
+        with tempfile.TemporaryDirectory(prefix="matanyone-e-", dir=destination.parent) as temp:
+            work = Path(temp)
+            hint = work / "hint.png"
+            if not self.cv2.imwrite(str(hint), mask):
+                raise RuntimeError("Could not write the MatAnyone-E first-frame mask")
+            alpha, staged = work / "alpha", work / "staged"
+            metrics = self._matanyone_e_runtime().matte(self.core.frames_dir, hint, alpha, count, job)
+            if job.cancelled:
+                return {"cancelled": True}
+            job.message, job.progress = "Checking MatAnyone-E frame alignment", 92
+            expected = ["%05d.png" % index for index in range(count)]
+            if {path.name for path in alpha.glob("*.png")} != set(expected):
+                raise RuntimeError("MatAnyone-E did not return one indexed matte for every source frame")
+            for name in expected:
+                if job.cancelled:
+                    return {"cancelled": True}
+                source = alpha / name
+                matte = self.cv2.imread(str(source), self.cv2.IMREAD_UNCHANGED)
+                if matte is None or matte.shape != shape or matte.dtype != self.np.uint8:
+                    raise RuntimeError("Invalid MatAnyone-E matte: " + source.name)
+                frame_dir = staged / source.stem
+                frame_dir.mkdir(parents=True)
+                source.replace(frame_dir / ("%d.png" % output_id))
+            if job.cancelled:
+                return {"cancelled": True}
+            backup = work / "previous"
+            if destination.exists():
+                destination.replace(backup)
+            try:
+                staged.replace(destination)
+            except OSError:
+                if backup.exists():
+                    backup.replace(destination)
+                raise
+        if not any(int(point["object_id"]) == output_id for point in self.points):
+            self.points.append({"frame": 0, "object_id": output_id, "positive": True,
+                                "x": -1, "y": -1, "synthetic": True})
+            self.settings_mgr.save_points(self.points)
+        self.corridorkey_cutout_frames = []
+        self.corridorkey_output_object_id = None
+        return {"model": matanyone_e.MODEL, "frames": count, "object_id": output_id,
+                "combined": combined, **(metrics or {})}
+
     def run_matting(self):
         self._ensure_loaded()
         model = str(self.settings_mgr.get_session_setting("matany_model", "MatAnyone2"))
@@ -1939,6 +2052,11 @@ class Engine:
         )
         if not self.points and not corridor_automatic:
             raise ApiError("Add at least one object point first")
+        if model == matanyone_e.MODEL and not self.mock:
+            status = self.matanyone_e_status()
+            if not status["available"]:
+                raise ApiError(status["reason"], 409)
+            return self._new_job("MatAnyone-E matting", self._run_matanyone_e)
 
         def run(job):
             if model == "CorridorKey2.0" and not self.mock:
@@ -2247,6 +2365,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(self.engine.sam3_status())
             if parsed.path == "/api/corridorkey/status":
                 return self._json(self.engine.corridorkey_status())
+            if parsed.path == "/api/matanyone-e/status":
+                return self._json(self.engine.matanyone_e_status())
             if parsed.path == "/api/job":
                 return self._json(self.engine.get_job(query.get("id", [""])[0]))
             if parsed.path == "/api/frame":
@@ -2299,6 +2419,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/sam3/prompt": lambda: self.engine.sam3_prompt(body),
                 "/api/sam3/setup": lambda: self.engine.setup_sam3(body),
                 "/api/corridorkey/setup": lambda: self.engine.setup_corridorkey(body),
+                "/api/matanyone-e/setup": lambda: self.engine.setup_matanyone_e(body),
                 "/api/tracking/clear": self.engine.clear_tracking,
                 "/api/propagate": self.engine.propagate,
                 "/api/dedupe": lambda: self.engine.deduplicate(body.get("threshold", 0.8)),

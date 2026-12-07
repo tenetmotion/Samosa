@@ -22,6 +22,7 @@ The current release targets Windows and macOS with After Effects 2021 or newer t
 - SAM 2.1 selection and clip-wide object tracking on Windows and macOS
 - Optional SAM 3.1 point, box, text, and positive/negative example prompts on Windows NVIDIA
 - MatAnyone, MatAnyone2, and VideoMaMa matting adapters
+- Optional MatAnyone-E on Windows NVIDIA: native-resolution matting seeded by the selected object's first-frame mask, for noncommercial use
 - Optional CorridorKey 2.0 green/blue-screen matting with tracked-mask, first-frame, or automatic hints and scene-linear EXR cutouts on Windows NVIDIA
 - MiniMax and OpenCV removal adapters
 - Mask cleanup, growth, antialiasing, and duplicate-frame controls
@@ -45,8 +46,8 @@ Samosa installers do not embed model weights or Adobe SDK files. They download a
 
 Download the installer for your platform from the [latest release](https://github.com/tenetmotion/Samosa/releases/latest):
 
-- Windows: `Samosa-Setup-1.4.0.exe`
-- macOS: `Samosa-1.4.0-macOS.pkg`
+- Windows: `Samosa-Setup-1.5.0.exe` (signed by Tenet, LLC)
+- macOS: `Samosa-1.5.0-macOS.pkg` (unsigned; MatAnyone-E is Windows-only)
 
 Both installers create a local runtime and configure the After Effects CEP panel. See [Windows installation](docs/INSTALL.md) or [macOS installation](docs/INSTALL_MACOS.md).
 
@@ -59,6 +60,8 @@ Choose one model mode:
 SAM 3.1 weights are gated and are never bundled by Samosa. After receiving access, select **SAM 3.1** in the panel, acknowledge the Meta SAM License, enter a Hugging Face read token, and choose **Install**. The token is passed only to the setup child process and is not written to configuration, state, or logs.
 
 CorridorKey 2.0 is also never bundled. Select it under **Matting**, review and accept its separate license, then choose **Install CorridorKey**. Samosa downloads pinned upstream source, weights, and foundation models into an isolated runtime. CorridorKey's license restricts commercial use and paid inference; obtain written permission from Corridor before using this integration commercially.
+
+For **MatAnyone-E (noncommercial)**, select it under **Matting**, review the S-Lab license, then choose **Install MatAnyone-E**. Its official code and checkpoint are downloaded separately and never bundled. See [model requirements](docs/MODELS.md#matanyone-e) and the [After Effects workflow](docs/AFTER_EFFECTS_TUTORIAL.md#matanyone-e).
 
 Restart After Effects and open **Window > Extensions (Legacy) > Samosa**.
 

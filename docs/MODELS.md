@@ -18,9 +18,17 @@ Samosa separates installing a checkpoint on disk from loading a model into memor
 | SAM2 Large | Higher-capacity object selection/tracking | Apache-2.0 code; review model terms |
 | EfficientTAM | Alternate object selection/tracking | Apache-2.0 code; review model terms |
 | MatAnyone / MatAnyone2 | Matting | S-Lab noncommercial license |
+| MatAnyone-E | First-frame-mask-guided video matting at source resolution | S-Lab License 1.0; separate permission required for commercial use |
 | VideoMaMa | Matting | CC BY-NC 4.0 code; separate Stability AI model terms |
 | MiniMax Remover | Removal | Additional noncommercial/model-host terms |
 | CorridorKey 2.0 | Green/blue-screen video matting and linear cutout | Separate Corridor Key Licence; written permission required for commercial use |
+
+## MatAnyone-E
+
+- Available on demand from **Matting** on Windows with an NVIDIA CUDA backend and a driver compatible with its CUDA 13.2 PyTorch wheels. It is not part of Standard, Complete, or Custom model packs.
+- Runs in `runtime\MatAnyone-E\6d595f0` with Python 3.10, PyTorch 2.13, and torchvision 0.28. The two Windows CUDA wheels require about 1.93 GB of downloads before other dependencies and installation overhead. Use a separate environment; the install does not change Sammie's packages.
+- Downloads the [official v1.0.0 checkpoint](https://github.com/Shuyun-Wang/MatAnyone-E/releases/tag/v1.0.0) (125,662,094 bytes) and the [pinned model source](https://github.com/Shuyun-Wang/MatAnyone-E/tree/6d595f0db97020634c8eb4e7e6c7e536b18d2732), verifies SHA-256 for both, then checks CUDA and loads the checkpoint before marking the runtime ready. No separate base-model weights are needed.
+- See the [S-Lab License 1.0](https://github.com/Shuyun-Wang/MatAnyone-E/blob/v1.0.0/LICENSE). Samosa does not bundle the source or weights. The upstream license requires separate permission for commercial use or redistribution.
 
 ## CorridorKey 2.0 metadata
 

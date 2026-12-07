@@ -10,6 +10,7 @@ After Effects
       -> pinned Sammie-Roto-2 environment (SAM 2.1, matting, removal)
       -> isolated SAM 3.1 worker environment (optional Windows NVIDIA path)
       -> isolated CorridorKey 2.0 CLI environment (optional Windows NVIDIA path)
+      -> isolated MatAnyone-E worker (optional Windows NVIDIA path)
   -> local, separately licensed checkpoints
 ```
 
@@ -30,6 +31,10 @@ The panel owns interaction state, prompt placement, object selection, workflow t
 SAM 3.1 runs in a second Python environment under `runtime/SAM3.1` because its NumPy constraint conflicts with the pinned Sammie runtime. `backend/sam3_bridge.py` owns a JSON-lines subprocess connection to `backend/sam3_worker.py`; request IDs, timeouts, crash detection, cancellation, clean shutdown, and a parent-process watchdog prevent a detached model process from surviving its service.
 
 The worker uses the official video predictor. Because that predictor accepts JPEG frame directories, the service creates an idempotent, quality-95 JPEG mirror of Samosa's decoded PNG sequence and validates that every expected frame is present before a session starts. Semantic prompts replace the active concept, while point prompts retain that state to refine existing masks or add objects, matching the official SAM 3.1 interaction sequence. Small control messages cross standard input/output, while masks use bounded raw-array files under the session transport directory. The service validates each path, shape, type, and byte count before converting it to the same per-frame PNG mask layout used by existing matting, removal, preview, and export operations. Predictor operations are serialized inside the worker while cancellation remains out-of-band. Setup passes a Hugging Face token only in the child-process environment, redacts output, and discards it after the process exits.
+
+## MatAnyone-E worker
+
+An isolated process loads the official model and streams Samosa's decoded trim frames in numeric order. It seeds propagation with the active object's mask on the first frame (or a union of masks), and emits one grayscale PNG for each indexed source frame. The service validates every index, size, and channel layout before replacing the current matte. This reuses the existing preview, export, and After Effects placement path.
 
 ## CorridorKey 2.0 process
 

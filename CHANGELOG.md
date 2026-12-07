@@ -4,6 +4,13 @@ All notable changes are documented here. This project follows Semantic Versionin
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
+- Added optional MatAnyone-E matting for Windows NVIDIA. Use the selected object's first-frame mask, or the union of all first-frame masks, to generate native-resolution mattes.
+- Added a separate, license-gated runtime that downloads and verifies the official MatAnyone-E source and checkpoint. The installer does not bundle them, and the upstream license is noncommercial without separate permission.
+- Verify that every decoded trim frame has a matching matte before replacing existing mattes. MatAnyone-E uses the existing preview and After Effects export/import flow.
+- Installer workflows keep their CI artifacts separate from public release assets so an unsigned Windows CI build cannot overwrite the signed installer.
+
 ## [1.4.0] - 2026-10-23
 
 - Fixed Windows SAM 3.1 setup by updating the Hugging Face downloader API, installing the complete minimal inference dependency set, validating the Triton CUDA kernel before marking the environment ready, and preserving actionable setup errors instead of wrapped command fragments.

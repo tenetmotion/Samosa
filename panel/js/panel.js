@@ -36,7 +36,7 @@
 
   function localBackendSha256() {
     var digest = crypto.createHash("sha256");
-    ["service.py", "sam3_bridge.py", "sam3_worker.py", "corridorkey_bridge.py"].forEach(function (name) {
+    ["service.py", "sam3_bridge.py", "sam3_worker.py", "corridorkey_bridge.py", "matanyone_e_bridge.py", "matanyone_e_worker.py"].forEach(function (name) {
       var file = path.join(extensionPath, "backend", name);
       if (!fs.existsSync(file)) return;
       digest.update(name, "utf8");
@@ -70,6 +70,8 @@
   var sam3StatusTimer = null;
   var corridorkeyStatus = null;
   var corridorkeyStatusTimer = null;
+  var matanyoneEStatus = null;
+  var matanyoneESettingUp = false;
   var sam3Drag = null;
   var suppressNextViewerClick = false;
 
@@ -469,6 +471,7 @@
     updatePointList();
     updateSam3Controls();
     updateCorridorKeyControls();
+    updateMatAnyoneEControls();
     refreshFrame();
   }
   function refreshFrame() {
@@ -703,7 +706,7 @@
   function corridorkeyReady() { return !!(corridorkeyStatus && corridorkeyStatus.available === true); }
   function updateCorridorKeyControls() {
     var selected = corridorkeySelected();
-    [].forEach.call(document.querySelectorAll(".matany-field"), function (node) { node.classList.toggle("hidden", selected); });
+    [].forEach.call(document.querySelectorAll(".matany-field"), function (node) { node.classList.toggle("hidden", selected || matanyoneESelected()); });
     [].forEach.call(document.querySelectorAll(".corridorkey-field"), function (node) { node.classList.toggle("hidden", !selected); });
     var setup = el("corridorkeySetup");
     if (!selected) { setup.classList.add("hidden"); return; }
@@ -748,6 +751,39 @@
       updateCorridorKeyControls();
       await monitorJob(setupJob, "CorridorKey setup", refreshCorridorKeyStatus, false);
     } catch (e) { setStatus(e.message, "error"); }
+  }
+  function matanyoneESelected() { return el("mattingModel").value === "MatAnyone-E"; }
+  function matanyoneEReady() { return !!(matanyoneEStatus && matanyoneEStatus.available === true); }
+  function updateMatAnyoneEControls() {
+    var status = matanyoneEStatus || {};
+    var supported = status.supported === true;
+    var active = matanyoneESettingUp || sam3JobActive(status);
+    var accepted = el("matanyoneELicenseAccepted");
+    el("matanyoneESetup").classList.toggle("hidden", !matanyoneESelected() || matanyoneEReady());
+    el("matanyoneESetupTitle").textContent = status.supported === false ? "MatAnyone-E unavailable" : "MatAnyone-E setup";
+    el("matanyoneESetupReason").textContent = active ? "Setting up the isolated CUDA runtime..." : (status.reason || "Checking runtime...");
+    el("matanyoneEInstall").disabled = active || !supported || !accepted.checked;
+    accepted.disabled = active || !supported;
+  }
+  async function refreshMatAnyoneEStatus() {
+    if (!matanyoneESelected()) return;
+    try { matanyoneEStatus = await api("GET", "/api/matanyone-e/status"); }
+    catch (e) { matanyoneEStatus = { reason: "MatAnyone-E status unavailable. " + e.message }; }
+    updateMatAnyoneEControls();
+  }
+  async function installMatAnyoneE(existingJob) {
+    if (matanyoneESettingUp || activeJob) return;
+    if (!existingJob && (!el("matanyoneELicenseAccepted").checked || !matanyoneEStatus || !matanyoneEStatus.supported)) return;
+    matanyoneESettingUp = true;
+    updateMatAnyoneEControls();
+    try {
+      var job = existingJob || await api("POST", "/api/matanyone-e/setup", { accept_license: true });
+      await monitorJob(job, "MatAnyone-E setup", null, false);
+    } catch (e) { setStatus(e.message, "error"); }
+    finally {
+      matanyoneESettingUp = false;
+      await refreshMatAnyoneEStatus();
+    }
   }
   async function sendSam3Prompt(payload, successMessage) {
     if (!state || !state.loaded) {
@@ -884,6 +920,7 @@
     [].forEach.call(document.querySelectorAll(".mode"), function (button) { button.classList.toggle("active", button.dataset.mode === mode); });
     [].forEach.call(document.querySelectorAll(".mode-panel"), function (panel) { panel.classList.toggle("active", panel.id === mode + "Panel"); });
     currentView = mode === "object" ? "edit" : mode === "matting" ? "matting-alpha" : mode === "remove" ? "removal" : outputView();
+    if (mode === "matting" && matanyoneESelected()) refreshMatAnyoneEStatus();
     refreshFrame();
   }
   function outputView() {
@@ -930,6 +967,14 @@
     el("deduplicate").onclick = function () { startJob("/api/dedupe", { threshold: number("dedupeThreshold") }, "Deduplication"); };
     el("runMatting").onclick = function () {
       var model = el("mattingModel").value;
+      if (model === "MatAnyone-E") {
+        if (!matanyoneEReady()) {
+          setStatus((matanyoneEStatus && matanyoneEStatus.reason) || "Install MatAnyone-E before running matting", "error");
+          return;
+        }
+        startJob("/api/matting", {}, "MatAnyone-E matting", renderState);
+        return;
+      }
       if (model === "CorridorKey2.0") {
         if (!corridorkeyReady()) {
           updateCorridorKeyControls();
@@ -988,14 +1033,23 @@
     el("sam3Install").onclick = installSam3;
     el("mattingModel").onchange = async function () {
       updateCorridorKeyControls();
+      updateMatAnyoneEControls();
       if (state) {
         try { await saveSettings(); } catch (e) { setStatus(e.message, "error"); }
       }
       if (corridorkeySelected()) refreshCorridorKeyStatus();
+      if (matanyoneESelected()) refreshMatAnyoneEStatus();
     };
     el("corridorkeyLicenseAccepted").onchange = updateCorridorKeyControls;
     el("corridorkeyLicensePage").onclick = openCorridorKeyLicense;
     el("corridorkeyInstall").onclick = installCorridorKey;
+    el("matanyoneELicenseAccepted").onchange = updateMatAnyoneEControls;
+    el("matanyoneELicensePage").onclick = function () {
+      var url = (matanyoneEStatus && matanyoneEStatus.license_url) || "https://github.com/Shuyun-Wang/MatAnyone-E/blob/v1.0.0/LICENSE";
+      try { window.cep.util.openURLInDefaultBrowser(url); }
+      catch (e) { setStatus(e.message, "error"); }
+    };
+    el("matanyoneEInstall").onclick = function () { installMatAnyoneE(); };
     el("removalMethod").onchange = updateRemovalFields;
     el("outputType").onchange = function () { if (currentMode === "output") { currentView = outputView(); refreshFrame(); } };
     el("objectId").onchange = refreshFrame;
@@ -1011,6 +1065,7 @@
     updateRemovalFields();
     updateSam3Controls();
     updateCorridorKeyControls();
+    updateMatAnyoneEControls();
     try {
       log("Panel initialization started; extension=" + extensionPath);
       await ensureService();
@@ -1023,6 +1078,10 @@
       }
       await refreshSam3Status();
       if (corridorkeySelected()) await refreshCorridorKeyStatus();
+      if (matanyoneESelected()) {
+        await refreshMatAnyoneEStatus();
+        if (sam3JobActive(matanyoneEStatus)) installMatAnyoneE(matanyoneEStatus.job);
+      }
     } catch (e) { log("Panel initialization failed: " + e.stack); setStatus(e.message, "error"); }
   }
   init();

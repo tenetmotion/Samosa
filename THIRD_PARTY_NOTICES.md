@@ -4,10 +4,11 @@ Samosa's repository is GPL-3.0, but the complete runtime is assembled by the use
 
 | Component | Role | License or terms | Notes |
 | --- | --- | --- | --- |
-| Sammie-Roto-2 | Runtime and orchestration | GPL-3.0 | v1.4.0 pins source commit `6f2213dfd8bf15c54ef41b9c9eff7af2cfee1c06` (v2.4.0). Preserve source and notices when distributing it. |
+| Sammie-Roto-2 | Runtime and orchestration | GPL-3.0 | Samosa pins source commit `6f2213dfd8bf15c54ef41b9c9eff7af2cfee1c06` (v2.4.0). Preserve source and notices when distributing it. |
 | SAM 2 | Segmentation | Apache-2.0 code; model terms may also apply | Downloaded through Sammie's registry. |
 | EfficientTAM | Segmentation | Apache-2.0 code; model terms may also apply | Downloaded through Sammie's registry. |
 | MatAnyone / MatAnyone2 | Video matting | S-Lab License 1.0 | Noncommercial unless separate permission is obtained. |
+| MatAnyone-E | Optional first-frame-mask-guided video matting | [S-Lab License 1.0](https://github.com/Shuyun-Wang/MatAnyone-E/blob/v1.0.0/LICENSE) | Noncommercial unless separate permission is obtained. Official source and checkpoint are downloaded only after explicit opt-in, and neither is bundled. |
 | VideoMaMa code | Video matting | CC BY-NC 4.0 | Noncommercial terms apply; model dependencies have separate terms. |
 | Stable Video Diffusion VAE | VideoMaMa dependency | Stability AI Community License | Separate terms apply. |
 | MiniMax Remover | Object removal | Additional noncommercial/model-host terms | Review current upstream and host terms. |

@@ -1,6 +1,6 @@
 # Installing Samosa on Windows
 
-Samosa is an After Effects panel and a local bridge to Sammie-Roto-2. Samosa v1.4.0 pins Sammie-Roto-2 v2.4.0 at commit `6f2213dfd8bf15c54ef41b9c9eff7af2cfee1c06` and installs it into an isolated runtime. The EXE does not embed third-party source, model weights, or Hugging Face credentials.
+Samosa is an After Effects panel and a local bridge to Sammie-Roto-2. Samosa v1.5.0 pins Sammie-Roto-2 v2.4.0 at commit `6f2213dfd8bf15c54ef41b9c9eff7af2cfee1c06` and installs it into an isolated runtime. The EXE does not embed third-party source, model weights, or Hugging Face credentials.
 
 ## Requirements
 
@@ -12,11 +12,11 @@ Samosa is an After Effects panel and a local bridge to Sammie-Roto-2. Samosa v1.
 
 ## EXE installation
 
-Download `Samosa-Setup-1.4.0.exe` and its checksum from the [latest GitHub release](https://github.com/tenetmotion/Samosa/releases/latest). Verify the checksum and the Tenet, LLC Authenticode signature with:
+Download `Samosa-Setup-1.5.0.exe` and its checksum from the [latest GitHub release](https://github.com/tenetmotion/Samosa/releases/latest). Verify the checksum and the Tenet, LLC Authenticode signature with:
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\Samosa-Setup-1.4.0.exe
-Get-AuthenticodeSignature .\Samosa-Setup-1.4.0.exe |
+Get-FileHash -Algorithm SHA256 .\Samosa-Setup-1.5.0.exe
+Get-AuthenticodeSignature .\Samosa-Setup-1.5.0.exe |
     Select-Object Status, StatusMessage, @{Name="Publisher"; Expression={$_.SignerCertificate.Subject}}
 ~~~
 

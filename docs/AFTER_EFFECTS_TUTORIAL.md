@@ -38,6 +38,14 @@ Scrub the result. On a frame where the mask drifts, add Include or Exclude corre
 
 Use **Matting** when hair, motion blur, transparency, or soft edges need a refined alpha. Select the model and resolution, then choose **Run matting**. Alpha and Matte toggle the viewer preview.
 
+### MatAnyone-E
+
+For noncommercial matting on Windows NVIDIA, select **MatAnyone-E (noncommercial)**. On first use, review and accept the S-Lab license, then choose **Install MatAnyone-E**.
+
+Select the object to matte and make sure it has a mask on frame 1 of the loaded trim. Add an Include point on that frame, or track the object back to it. Use **Combine all objects** to seed the matte from the union of their first-frame masks. MatAnyone-E propagates that seed itself at source resolution; it does not use later masks, the batch size, or the overlap setting. Select **Run matting**, then use the standard **Matting-Matte** or **Matting-Alpha** output.
+
+### CorridorKey 2.0
+
 For green- or blue-screen footage on Windows NVIDIA, select **CorridorKey 2.0**. On first use, review the linked Corridor Key Licence, acknowledge it, and choose **Install CorridorKey**. The source, model, and foundation assets are downloaded into an isolated runtime and are retained for later sessions.
 
 Choose a CorridorKey hint mode:

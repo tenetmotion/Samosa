@@ -1,6 +1,6 @@
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = "1.4.0",
+    [string]$Version = "1.5.0",
     [string]$OutputDir,
     [switch]$Sign,
     [string]$ArtifactSigningDlibPath = $env:SAMOSA_ARTIFACT_SIGNING_DLIB

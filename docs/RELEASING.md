@@ -2,7 +2,7 @@
 
 ## Version preparation
 
-1. Update versions in `panel/CSXS/manifest.xml`, `backend/service.py`, `CHANGELOG.md`, and `CITATION.cff`.
+1. Update the panel manifest, backend, Windows and macOS installer defaults and bootstrap receipts, download links, changelog, and citation metadata.
 2. Verify the current Sammie-Roto-2 revision and update `NOTICE.md`.
 3. Recheck every upstream code and model license in `THIRD_PARTY_NOTICES.md`.
 4. Run contract and integration tests.
@@ -12,19 +12,18 @@
 ## Build the source archive
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1 -Version 1.4.0
 $env:SAMOSA_ARTIFACT_SIGNING_DLIB = "C:\path\to\Azure.CodeSigning.Dlib.dll"
-powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1 -Version 1.4.0 -Sign
-Get-AuthenticodeSignature .\dist\installer\Samosa-Setup-1.4.0.exe
+powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1 -Version 1.5.0 -Sign
+Get-AuthenticodeSignature .\dist\installer\Samosa-Setup-1.5.0.exe
 ```
 
 Run on macOS:
 
 ```bash
-./scripts/build-macos-installer.sh 1.4.0
+./scripts/build-macos-installer.sh 1.5.0
 ```
 
-The script validates the tree and writes a source directory and zip under `dist/`. Inspect both before publishing. GitHub source archives remain the canonical corresponding source for GPL releases.
+The macOS installer can also be built by manually dispatching `macos-installer.yml` for the release tag. CI artifacts are never attached automatically. Do not publish the unsigned EXE from the Windows CI job.
 
 The Windows signing step uses the CutMind Microsoft Artifact Signing account and
 public certificate profile through the active Azure CLI identity. The generated
@@ -33,6 +32,8 @@ client binaries, Azure tokens, certificates, or generated metadata.
 
 ## Publish
 
-Create a signed tag named `vX.Y.Z`, push it, and create a GitHub release containing the changelog entry and generated source zip. State explicitly that Sammie-Roto-2 and model weights are separate downloads and repeat the noncommercial-engine warning.
+Create an annotated tag named `vX.Y.Z` (sign it when a project tag-signing key is configured) and push it alongside the release commit. Archive that tag with `git archive` for the source zip so only tracked release files are included. Inspect the archive before publishing. GitHub's tag archives remain the canonical corresponding source for GPL releases.
+
+Create a GitHub release with the changelog entry, source zip, verified Windows EXE, macOS PKG, and SHA-256 files. Include the installer signing status for each platform, and state explicitly that Sammie-Roto-2 and model weights are separate downloads. Repeat the noncommercial-engine warning.
 
 Do not upload Adobe SDK materials, checkpoint files, a configured `config.json`, or a bundled third-party Python environment.

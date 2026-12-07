@@ -6,39 +6,31 @@ on:
       version:
         description: Installer version
         required: true
-        default: 1.3.0
-  release:
-    types: [published]
+        default: 1.5.0
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.release.tag_name || github.ref }}
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build installer
         shell: powershell
+        env:
+          INSTALLER_VERSION: ${{ inputs.version }}
         run: |
-          $version = "${{ github.event.release.tag_name || inputs.version }}".TrimStart("v")
+          $version = $env:INSTALLER_VERSION.TrimStart("v")
           .\scripts\build-installer.ps1 -Version $version
           $exe = Get-Item ".\dist\installer\Samosa-Setup-$version.exe"
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
           "$hash  $($exe.Name)" | Set-Content -Encoding ASCII ".\dist\installer\Samosa-Setup-$version-SHA256.txt"
       - uses: actions/upload-artifact@v6
         with:
-          name: Samosa-Windows-installer
+          name: Samosa-Windows-installer-unsigned
           path: |
             dist/installer/*.exe
             dist/installer/*-SHA256.txt
-      - name: Attach installer to release
-        if: github.event_name == 'release'
-        shell: powershell
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/installer/*.exe dist/installer/*-SHA256.txt --clobber

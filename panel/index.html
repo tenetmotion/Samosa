@@ -96,7 +96,7 @@
 
     <section id="mattingPanel" class="mode-panel">
       <div class="form-grid">
-        <label>Model<select id="mattingModel"><option>MatAnyone2</option><option>MatAnyone</option><option>VideoMaMa</option><option value="CorridorKey2.0">CorridorKey 2.0</option></select></label>
+        <label>Model<select id="mattingModel"><option>MatAnyone2</option><option>MatAnyone</option><option>VideoMaMa</option><option value="MatAnyone-E">MatAnyone-E (noncommercial)</option><option value="CorridorKey2.0">CorridorKey 2.0</option></select></label>
         <label class="matany-field">Resolution<select id="mattingResolution"><option>480</option><option selected>720</option><option>1080</option></select></label>
         <label class="matany-field">Batch size<input id="mattingChunk" type="number" min="4" max="64" value="16"></label>
         <label class="matany-field">Overlap<input id="mattingOverlap" type="number" min="0" max="16" value="2"></label>
@@ -108,6 +108,12 @@
         <label class="corridorkey-field hidden">Hint quality<input id="corridorkeyHintQuality" type="number" min="0" max="1" step="0.05" value="0.75"></label>
         <label class="corridorkey-field hidden">Despill<input id="corridorkeyDespill" type="number" min="0" max="1" step="0.05" value="0.5"></label>
         <label class="check span"><input id="combineObjects" type="checkbox"> Combine all objects</label>
+        <div id="matanyoneESetup" class="sam3-setup span hidden">
+          <div class="sam3-setup-copy"><strong id="matanyoneESetupTitle">MatAnyone-E setup</strong><span id="matanyoneESetupReason"></span></div>
+          <button id="matanyoneELicensePage" type="button">View license</button>
+          <label class="sam3-license-check"><input id="matanyoneELicenseAccepted" type="checkbox"><span>I accept the S-Lab License 1.0 for noncommercial use.</span></label>
+          <button id="matanyoneEInstall" type="button" class="primary">Install MatAnyone-E</button>
+        </div>
         <div id="corridorkeySetup" class="sam3-setup span hidden">
           <div class="sam3-setup-copy"><strong id="corridorkeySetupTitle">CorridorKey 2.0 is not installed</strong><span id="corridorkeySetupReason">Install the optional isolated runtime and model assets.</span></div>
           <button id="corridorkeyLicensePage" type="button">View license</button>
