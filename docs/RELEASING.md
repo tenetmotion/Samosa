@@ -23,7 +23,7 @@ Run on macOS:
 ./scripts/build-macos-installer.sh 1.5.0
 ```
 
-The macOS installer can also be built by dispatching `macos-installer.yml` from `main` with `source_ref` set to the release tag. CI artifacts are never attached automatically. Do not publish the unsigned EXE from the Windows CI job.
+The Apple Silicon installer can also be built by dispatching `macos-installer.yml` from `main` with `source_ref` set to the release tag. The workflow runs the current packager against that tagged payload and checks Apple Silicon runtime resolution even on an Intel runner. CI artifacts are never attached automatically. Do not publish the unsigned EXE from the Windows CI job.
 
 The Windows signing step uses the CutMind Microsoft Artifact Signing account and
 public certificate profile through the active Azure CLI identity. The generated

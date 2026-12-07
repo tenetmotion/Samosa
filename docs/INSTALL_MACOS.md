@@ -1,6 +1,6 @@
 # Installing Samosa on macOS
 
-Samosa 1.5.0 provides an online PKG for Apple Silicon and Intel Macs. It installs a per-user Sammie-Roto-2 v2.4.0 runtime. CorridorKey 2.0 and MatAnyone-E are unavailable in the macOS build.
+Samosa 1.5.0 provides an online PKG for Apple Silicon Macs. It installs a per-user Sammie-Roto-2 v2.4.0 runtime. CorridorKey 2.0 and MatAnyone-E are unavailable in the macOS build.
 
 ## Requirements
 
@@ -9,7 +9,7 @@ Samosa 1.5.0 provides an online PKG for Apple Silicon and Intel Macs. It install
 - Internet access during runtime and model installation
 - A writable user account
 
-Apple Silicon uses MPS where available; Intel Macs use CPU processing. The package supports `arm64` and `x86_64`.
+Apple Silicon uses MPS where available. The pinned PyTorch 2.11 runtime does not provide an Intel macOS wheel, so the package requires native `arm64`.
 
 ## SAM 3.1 support boundary
 
@@ -45,4 +45,4 @@ Run a newer PKG over the existing install. Matching valid revisions are retained
 
 ## Troubleshooting
 
-Confirm `~/Library/Application Support/Samosa/runtime/Sammie-Roto-2/.venv/bin/python` exists. Read `~/Library/Logs/Samosa/service.log` and the installer log. `mps` is expected on Apple Silicon; `cpu` is expected on Intel.
+Confirm `~/Library/Application Support/Samosa/runtime/Sammie-Roto-2/.venv/bin/python` exists. Read `~/Library/Logs/Samosa/service.log` and the installer log. `mps` is expected where the Apple Silicon runtime supports it.

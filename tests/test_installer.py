@@ -127,7 +127,7 @@ class InstallerContractTests(unittest.TestCase):
         self.assertIn("System.Text.UTF8Encoding($false)", signer)
         self.assertIn("-Sign", releasing)
 
-    def test_macos_installer_is_cross_architecture_and_uses_user_runtime(self):
+    def test_macos_installer_targets_apple_silicon_and_uses_user_runtime(self):
         bootstrap = MAC_BOOTSTRAP.read_text(encoding="utf-8")
         builder = (ROOT / "scripts" / "build-macos-installer.sh").read_text(encoding="utf-8")
         postinstall = (ROOT / "installer" / "macos" / "pkg-scripts" / "postinstall").read_text(encoding="utf-8")
@@ -135,7 +135,7 @@ class InstallerContractTests(unittest.TestCase):
         self.assertIn("Library/Application Support/Samosa", bootstrap)
         self.assertIn("--extra cpu", bootstrap)
         self.assertIn('"PYTORCH_ENABLE_MPS_FALLBACK": "1"', bootstrap)
-        self.assertIn('hostArchitectures="x86_64,arm64"', builder)
+        self.assertIn('hostArchitectures="arm64"', builder)
         self.assertIn("launchctl asuser", postinstall)
         self.assertIn('process.platform === "darwin"', panel)
         self.assertIn('child.spawn("open", ["-R"', panel)

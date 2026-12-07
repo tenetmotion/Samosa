@@ -36,7 +36,7 @@ The current release targets Windows and macOS with After Effects 2021 or newer t
 - Adobe After Effects 2021 or newer
 - Internet access during runtime and model installation
 - Windows: a supported NVIDIA, Intel, or CPU backend
-- macOS: Apple Silicon MPS acceleration or Intel CPU processing
+- macOS: Apple Silicon; MPS acceleration where available
 - SAM 3.1: Windows, an NVIDIA CUDA backend, accepted gated model access, and a Hugging Face read token
 - CorridorKey 2.0: Windows, an NVIDIA CUDA backend, substantial additional disk space, and acceptance of the separate Corridor Key Licence
 
@@ -47,7 +47,7 @@ Samosa installers do not embed model weights or Adobe SDK files. They download a
 Download the installer for your platform from the [latest release](https://github.com/tenetmotion/Samosa/releases/latest):
 
 - Windows: `Samosa-Setup-1.5.0.exe` (signed by Tenet, LLC)
-- macOS: `Samosa-1.5.0-macOS.pkg` (unsigned; MatAnyone-E is Windows-only)
+- macOS: `Samosa-1.5.0-macOS.pkg` (Apple Silicon only, unsigned; MatAnyone-E is Windows-only)
 
 Both installers create a local runtime and configure the After Effects CEP panel. See [Windows installation](docs/INSTALL.md) or [macOS installation](docs/INSTALL_MACOS.md).
 

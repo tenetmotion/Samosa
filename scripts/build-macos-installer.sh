@@ -2,9 +2,10 @@
 set -euo pipefail
 
 VERSION="${1:-1.5.0}"
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DIST="$ROOT/dist/installer"
-WORK="$ROOT/dist/macos-build"
+BUILD_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "${SAMOSA_PACKAGE_SOURCE:-$BUILD_ROOT}" && pwd)"
+DIST="$BUILD_ROOT/dist/installer"
+WORK="$BUILD_ROOT/dist/macos-build"
 PAYLOAD="$WORK/payload"
 APP_DIR="$PAYLOAD/Applications/Samosa"
 RESOURCES="$APP_DIR/Resources"
@@ -67,7 +68,7 @@ pkgbuild \
 
 cp "$ROOT/LICENSE" "$WORK/product-resources/LICENSE"
 cat > "$WORK/product-resources/README.html" <<EOF
-<!doctype html><html><body><h1>Samosa $VERSION</h1><p>Samosa installs an After Effects CEP panel and a per-user Sammie-Roto-2 runtime.</p><p>Standard installation includes SAM2 Base. Other model packs download when first requested or through <strong>Applications &gt; Samosa &gt; Manage Model Packs</strong>.</p><p>This package is unsigned. Optional model packs have additional or noncommercial terms described in THIRD_PARTY_NOTICES.md.</p></body></html>
+<!doctype html><html><body><h1>Samosa $VERSION</h1><p>Samosa installs an After Effects CEP panel and a per-user Sammie-Roto-2 runtime on Apple Silicon Macs.</p><p>Standard installation includes SAM2 Base. Other model packs download when first requested or through <strong>Applications &gt; Samosa &gt; Manage Model Packs</strong>.</p><p>This package is unsigned. Optional model packs have additional or noncommercial terms described in THIRD_PARTY_NOTICES.md.</p></body></html>
 EOF
 cat > "$WORK/distribution.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
@@ -75,7 +76,7 @@ cat > "$WORK/distribution.xml" <<EOF
   <title>Samosa $VERSION</title>
   <organization>com.tenet</organization>
   <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
-  <options customize="never" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+  <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
   <license file="LICENSE"/>
   <readme file="README.html"/>
   <choices-outline><line choice="default"/></choices-outline>

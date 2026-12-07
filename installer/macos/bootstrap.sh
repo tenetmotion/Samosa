@@ -122,6 +122,11 @@ if [[ "$UNINSTALL" == true ]]; then
   exit 0
 fi
 
+if [[ "$(uname -m)" != "arm64" ]]; then
+  echo "The pinned Samosa runtime requires Apple Silicon and native arm64 execution." >&2
+  exit 5
+fi
+
 mkdir -p "$INSTALL_ROOT" "$LOG_DIR" "$INSTALL_ROOT/logs"
 exec > >(tee -a "$INSTALL_ROOT/logs/installer.log") 2>&1
 echo "Installing Samosa $INSTALL_MODE mode for macOS"
