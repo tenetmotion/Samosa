@@ -10,13 +10,20 @@ on:
       source_ref:
         description: Source tag or commit to package (defaults to the dispatch ref)
         required: false
+      runner:
+        description: GitHub-hosted macOS runner for the universal package
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+        default: macos-15
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@v7
         with:
